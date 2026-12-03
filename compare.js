@@ -29,13 +29,14 @@ function column(d, fileName) {
   d.reasons.forEach(function (r, i) {
     col.appendChild(block('reason', NAME.reason + ' ' + (i + 1), r.text));
     r.examples.forEach(function (e, j) {
+      // 이름은 쓰기 화면의 완성 모양과 같다(app.js exampleName)
       col.appendChild(block('example',
-        NAME.example + (r.examples.length > 1 ? ' ' + (i + 1) + '-' + (j + 1) : ' ' + (i + 1)), e));
+        NAME.reason + ' ' + (i + 1) + '의 ' + NAME.example + (r.examples.length > 1 ? ' ' + (j + 1) : ''), e));
     });
   });
   d.rebuttals.forEach(function (rb, i) {
     col.appendChild(block('rebuttal', NAME.rebuttal + ' ' + (i + 1), rb.text));
-    col.appendChild(block('answer', NAME.answer + ' ' + (i + 1), rb.answer));
+    col.appendChild(block('answer', NAME.rebuttal + ' ' + (i + 1) + '에 대한 ' + NAME.answer, rb.answer));
   });
   return col;
 }
@@ -76,7 +77,8 @@ document.getElementById('files').addEventListener('change', function (e) {
     });
   });
   chain.then(function () {
-    var text = shown + '개 파일을 보여 줘요.';
+    var text = shown === 0 ? '보여 줄 수 있는 파일이 없어요.' : shown + '개 파일을 보여 줘요.';
+    if (shown === 0) cols.appendChild(el('p', { className: 'empty-guide', text: '파일을 다시 골라 주세요.' }));
     if (problems.length > 0) {
       msg.className = 'share-msg over';
       text += ' 확인할 것: ' + problems.join(' / ');

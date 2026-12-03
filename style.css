@@ -1,105 +1,322 @@
+html { scroll-padding-top: 56px; }
+/* 논증 블록 쌓기 - 화면 스타일
+   인쇄 한 장 맞추기(app.js fitPrint)는 화면에서 높이를 재므로,
+   .block의 테두리 두께, 안쪽 여백, 간격은 화면과 인쇄에서 같은 값을 쓴다. */
+
 :root {
-  --ink: #1f2933;
-  --muted: #5f6b7a;
-  --line: #cbd2d9;
-  --topic-bg: #dbe4ff;  --topic-bd: #3b5bdb;
-  --claim-bg: #ffe8cc;  --claim-bd: #d9480f;
-  --reason-bg: #d3f9d8; --reason-bd: #2b8a3e;
-  --example-bg: #fff3bf; --example-bd: #b07100;
-  --rebuttal-bg: #ffe3e3; --rebuttal-bd: #c92a2a;
-  --answer-bg: #e5dbff;   --answer-bd: #5f3dc4;
-  --warn-bg: #fff4e6;  --warn-bd: #d9480f;
-  --ok-bg: #ebfbee;     --ok-bd: #2b8a3e;
+  --ink: #1b2430;
+  --muted: #566274;
+  --line: #dde3ec;
+  --line-strong: #b4bdcb;
+  --field-line: #7a8699;      /* 입력칸 테두리: 흰 바탕과 3:1 이상 */
+  --add-line: #4d6fcf;        /* 더하기 단추 테두리 */
+  --danger-line: #b86a6a;     /* 지우기 단추 테두리 */
+  --surface: #ffffff;
+  --page: #f3f5f9;
+  --primary: #2d5bd6;
+  --primary-dark: #2246ad;
+  --focus: #2d5bd6;
+
+  --topic-bg: #e8eeff;   --topic-bd: #3b5bdb;
+  --claim-bg: #fff0e0;   --claim-bd: #d9480f;
+  --reason-bg: #e6f6ea;  --reason-bd: #2b8a3e;
+  --example-bg: #fff8dc; --example-bd: #b07100;
+  --rebuttal-bg: #fdeaea; --rebuttal-bd: #c92a2a;
+  --answer-bg: #efe9ff;  --answer-bd: #5f3dc4;
+
+  --warn-bg: #fff6e8; --warn-bd: #e8a33d; --warn-ink: #7a4a00;
+  --ok-bg: #e9f7ee;   --ok-bd: #5bb97a;   --ok-ink: #14532d;
+  --err: #a61e1e;
+
+  --gutter: max(16px, calc((100vw - 1120px) / 2));
 }
+
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
-  font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   color: var(--ink);
-  background: #f8f9fa;
+  background-color: var(--page);
+  /* 모눈공책 바탕: 블록을 쌓는 활동에 맞춘 배경. 인쇄에서는 빠진다. */
+  background-image:
+    linear-gradient(rgba(60, 80, 120, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(60, 80, 120, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
   line-height: 1.6;
   font-size: 16px;
 }
-.top { padding: 16px 20px 4px; }
-.top h1 { margin: 0; font-size: 1.5rem; }
-.sub { margin: 4px 0 0; color: var(--muted); }
-h2 { font-size: 1.05rem; margin: 18px 0 8px; }
 
-.layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 0 20px 28px; }
-@media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+/* ---------- 머리말 ---------- */
+.top {
+  background: var(--ink);
+  color: #fff;
+  padding: 20px var(--gutter) 18px;
+  margin-bottom: 20px;
+}
+.top h1 { margin: 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; }
+/* 제목 앞 표시: 논제, 주장, 근거 블록이 계단처럼 쌓인 모양(블록 색과 같은 색) */
+.top h1::before {
+  content: "";
+  display: inline-block;
+  width: 14px; height: 14px;
+  margin-right: 24px;
+  vertical-align: 0.05em;
+  background: var(--reason-bd);
+  box-shadow: 0 -14px 0 var(--claim-bd), 0 -28px 0 var(--topic-bd), 14px 0 0 var(--answer-bd);
+  transform: translateY(14px);
+}
+.sub { margin: 6px 0 0; color: #d3dae6; }
 
-.block {
-  border-left: 8px solid var(--line);
-  background: #fff;
+/* ---------- 배치 ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 20px;
+  padding: 0 var(--gutter) 40px;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+}
+/* 넓은 화면: 결과 열이 스크롤을 따라와서 입력하는 동안에도 빈 곳 확인과 완성 모양이 보인다. */
+@media (min-width: 821px) {
+  .result { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+}
+
+/* 좁은 화면: 위에 붙는 한 줄 요약. 누르면 빈 곳 확인으로 이동한다. */
+.gap-sum { display: none; }
+@media (max-width: 820px) {
+  .gap-sum {
+    display: flex; align-items: center;
+    position: sticky; top: 0; z-index: 5;
+    min-height: 44px; padding: 6px var(--gutter);
+    margin: -20px 0 16px;
+    font-weight: 700; text-decoration: none;
+    border-bottom: 1px solid;
+  }
+  .gap-sum.warn { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-ink); }
+  .gap-sum.ok   { background: var(--ok-bg);   border-color: var(--ok-bd);   color: var(--ok-ink); }
+  .gap-sum.neutral { background: #eef2f8; border-color: var(--line-strong); color: #2f3a4a; }
+}
+
+.editor, .result {
+  background: var(--surface);
+  border: 2px solid var(--ink);
   border-radius: 6px;
+  padding: 4px 20px 20px;
+}
+@media (max-width: 520px) {
+  .editor, .result { padding: 2px 14px 16px; }
+}
+
+h2 { font-size: 1.15rem; font-weight: 800; margin: 24px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--ink); letter-spacing: -0.01em; }
+h3.optional { font-size: 1rem; margin: 22px 0 8px; color: var(--muted); }
+
+/* ---------- 블록 ---------- */
+.block {
+  --bd: var(--line-strong);
+  background: var(--surface);
+  border: 1px solid rgba(20, 30, 50, 0.08);
+  border-left: 6px solid var(--bd);
+  border-radius: 10px;
   padding: 10px 12px;
   margin-bottom: 10px;
 }
-.block.topic   { background: var(--topic-bg);   border-color: var(--topic-bd); }
-.block.claim   { background: var(--claim-bg);   border-color: var(--claim-bd); }
-.block.reason  { background: var(--reason-bg);  border-color: var(--reason-bd); }
-.block.example { background: var(--example-bg); border-color: var(--example-bd); margin-left: 24px; }
-.block.rebuttal { background: var(--rebuttal-bg); border-color: var(--rebuttal-bd); }
-.block.answer   { background: var(--answer-bg);   border-color: var(--answer-bd); margin-left: 24px; }
-h3.optional { font-size: 1rem; margin: 18px 0 8px; }
+.block.topic    { background: var(--topic-bg);    --bd: var(--topic-bd); }
+.block.claim    { background: var(--claim-bg);    --bd: var(--claim-bd); }
+.block.reason   { background: var(--reason-bg);   --bd: var(--reason-bd); }
+.block.example  { background: var(--example-bg);  --bd: var(--example-bd); }
+.block.rebuttal { background: var(--rebuttal-bg); --bd: var(--rebuttal-bd); }
+.block.answer   { background: var(--answer-bg);   --bd: var(--answer-bd); }
 
-.block label, .block .tag { display: block; font-weight: 700; margin-bottom: 4px; }
-input[type="text"], textarea {
+/* 근거, 반론은 굵은 색 막대가 붙은 실선 카드(위의 .block 기본 모양).
+   예시, 답은 그 아래에 달린 것이라 들여 쓰고, 점선 테두리와 연결선으로 다르게 보이게 한다.
+   테두리 두께와 글자 크기는 화면과 인쇄에서 같은 값을 쓴다(인쇄 한 장 계산 때문). */
+.block.example, .block.answer {
+  position: relative;
+  margin-left: 30px;
+  border: 1px dashed var(--bd);
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+.block.example::before, .block.answer::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: -11px;
+  width: 16px;
+  height: calc(50% + 11px);
+  border-left: 2px solid #9aa6b8;
+  border-bottom: 2px solid #9aa6b8;
+  border-bottom-left-radius: 8px;
+}
+.block.example .text, .block.answer .text,
+.block.example textarea, .block.answer textarea { font-size: 0.95em; }
+.block.example label, .block.answer label,
+.block.example .tag, .block.answer .tag { font-size: 0.92em; font-weight: 600; }
+
+.block label, .block .tag {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: var(--bd);
+  filter: brightness(0.8);
+}
+.block label { font-size: 0.95rem; }
+
+/* 근거(또는 반론) 한 묶음: 아래에 얇은 선과 여백을 두어 묶음이 서로 구분되게 한다. */
+.reason-group { margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.hint { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+/* ---------- 입력칸 ---------- */
+input[type="text"], textarea, select {
   width: 100%;
   font: inherit;
-  padding: 8px;
-  border: 1px solid var(--muted);
-  border-radius: 4px;
+  padding: 9px 11px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
   background: #fff;
   color: var(--ink);
 }
 textarea { resize: vertical; min-height: 3.6em; }
-.pick { margin-bottom: 10px; }
-.pick label { display: block; font-weight: 700; margin-bottom: 4px; }
-select { width: 100%; font: inherit; min-height: 44px; padding: 6px 8px; border: 1px solid var(--muted); border-radius: 4px; background: #fff; color: var(--ink); }
-select:focus-visible { outline: 3px solid #1c7ed6; outline-offset: 2px; }
-input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 3px solid #1c7ed6; outline-offset: 2px; }
+input::placeholder, textarea::placeholder { color: #667285; opacity: 1; }
+select { min-height: 44px; }
+input[type="text"]:hover, textarea:hover, select:hover { border-color: #566274; }
+input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
 
+.pick { margin-bottom: 12px; }
+.pick label { display: block; font-weight: 700; margin-bottom: 4px; }
+
+/* ---------- 단추 ---------- */
 button {
   font: inherit;
   min-height: 44px;
-  padding: 6px 14px;
-  border: 1px solid var(--muted);
+  padding: 6px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+button:hover { background: #eef2f9; border-color: #8d99ac; }
+button:active { background: #e3e9f4; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+
+button.small { min-height: 44px; margin: 8px 10px 0 0; padding: 4px 14px; font-size: 0.95rem; }
+button.add::before { content: "+ "; font-weight: 700; }
+button.add {
+  /* 점선은 이미 쓴 예시, 답 칸의 모양이라 더하기 단추는 실선에 "+" 표시로 구분한다 */
+  color: var(--primary-dark);
+  border-color: var(--add-line);
+  background: #f6f8fe;
+}
+button.add:hover { background: #e9eefc; border-color: var(--primary); }
+button.danger { color: var(--err); border-color: var(--danger-line); background: #fff; }
+button.danger:hover { background: #fdf0f0; border-color: var(--err); }
+
+/* 단추 줄: 예시 단추는 예시 칸과 같은 들여쓰기, 지우기 단추는 따로 한 줄에 둔다. */
+.btnrow.ex { margin-left: 30px; }
+.btnrow.danger-row { margin-top: 10px; }
+
+button.primary {
+  background: var(--primary);
+  border-color: var(--primary-dark);
+  color: #fff;
+  font-weight: 700;
+  margin-top: 14px;
+  padding: 8px 22px;
+  min-height: 48px;
+}
+button.primary:hover { background: var(--primary-dark); }
+
+/* ---------- 빈 곳 확인 ---------- */
+.checks {
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid;
+}
+.checks.warn { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-ink); }
+.checks.ok   { background: var(--ok-bg);   border-color: var(--ok-bd);   color: var(--ok-ink); }
+.checks.neutral { background: #eef2f8; border-color: var(--line-strong); color: #2f3a4a; }
+.checks ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* ---------- 완성 모양 ---------- */
+.preview .block { margin-bottom: 8px; break-inside: avoid; }
+.preview .text { white-space: pre-wrap; word-break: break-word; }
+.preview .empty { color: #8a4b00; }   /* 한글은 기울임이 읽기 어려워 색으로만 구분 */
+
+.print-note { margin: 10px 0 0; color: var(--muted); min-height: 1.6em; }
+.print-note.over { color: var(--err); font-weight: 700; }
+
+/* ---------- 파일로 주고받기 ---------- */
+.share-box {
+  background: #f8fafd;
+  border: 1px solid var(--line);
   border-radius: 6px;
+  padding: 12px 14px 8px;
+}
+.share-box label { display: block; font-weight: 700; margin: 8px 0 4px; }
+.share-box input[type="file"] { width: 100%; font: inherit; color: var(--muted); }
+input[type="file"]::file-selector-button {
+  font: inherit;
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 4px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
   background: #fff;
   color: var(--ink);
   cursor: pointer;
 }
-button.small { min-height: 40px; margin-top: 6px; margin-right: 6px; }
-button.primary { background: #1c7ed6; border-color: #1864ab; color: #fff; font-weight: 700; margin-top: 12px; }
-.reason-group { margin-bottom: 14px; }
-
-.checks { padding: 10px 14px; border-radius: 6px; border-left: 8px solid; }
-.checks.warn { background: var(--warn-bg); border-color: var(--warn-bd); }
-.checks.ok   { background: var(--ok-bg);   border-color: var(--ok-bd); }
-.checks ul { margin: 4px 0 0; padding-left: 20px; }
-
-.preview .block { margin-bottom: 8px; break-inside: avoid; }
-.preview .text { white-space: pre-wrap; word-break: break-word; }
-.share-box { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
-.share-box label { display: block; font-weight: 700; margin: 6px 0 4px; }
-.share-box input[type="file"] { font: inherit; width: 100%; }
+input[type="file"]::file-selector-button:hover { background: #eef2f9; }
 .share-msg { margin: 8px 0 0; min-height: 1.6em; color: var(--muted); }
-.share-msg.over { color: #a61e1e; font-weight: 700; }
-.compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; padding: 0 20px 28px; align-items: start; }
-.compare .col h3 { margin: 0 0 2px; font-size: 1.05rem; }
-.compare .col .fname { margin: 0 0 8px; color: var(--muted); font-size: 0.9rem; word-break: break-all; }
-.compare-top { padding: 0 20px; }
-.print-note { margin: 8px 0 0; color: var(--muted); min-height: 1.6em; }
-.print-note.over { color: #a61e1e; font-weight: 700; }
-.preview .empty { color: #8a4b00; font-style: italic; }
+.share-msg.over { color: var(--err); font-weight: 700; }
+a { color: var(--primary-dark); }
+.share-box a, .compare-top a { display: inline-block; padding: 11px 0; }  /* 누르는 영역 44px 이상 */
 
+/* ---------- 모둠 비교 화면 ---------- */
+.compare-top { padding: 0 var(--gutter); }
+.compare-top input[type="file"] { display: block; margin-top: 6px; font: inherit; color: var(--muted); }
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  padding: 0 var(--gutter) 40px;
+  align-items: start;
+}
+.compare .col {
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 14px 14px 6px;
+}
+.compare .empty-guide { grid-column: 1 / -1; margin: 8px 0; padding: 28px 16px; text-align: center; color: var(--muted); background: var(--surface); border: 2px dashed var(--line-strong); border-radius: 6px; }
+.compare .col h3 { margin: 0 0 2px; font-size: 1.1rem; }
+.compare .col .fname { margin: 0 0 10px; color: var(--muted); font-size: 0.9rem; word-break: break-all; }
+
+/* ---------- 인쇄 ---------- */
 @media print {
   @page { size: A4; margin: 15mm; }
   body { background: #fff; font-size: 12pt; }
-  .top .sub, .editor, #printBtn, .result h2, #checks, #printNote, .share, .compare-top { display: none; }
-  .preview { font-size: var(--print-fs, 16px); }
-  .top { padding: 0 0 8px; }
+  .result h2 { border: 0; }
+  .top .sub, .editor, #printBtn, .result h2, #checks, #printNote, .share, .compare-top, .gap-sum { display: none; }
+  .result { position: static; max-height: none; overflow: visible; }
+  .top { background: none; color: #000; border: 0; padding: 0 0 8px; margin: 0; }
+  .top h1::before { display: none; }
   .layout { display: block; padding: 0; }
-  .block { border: 1px solid #555; border-left-width: 8px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .result { border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+  .preview { font-size: var(--print-fs, 16px); }
+  .block {
+    border: 1px solid #666;
+    border-left: 6px solid var(--bd);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .block.example, .block.answer { border: 1px dashed var(--bd); }
+  .block label, .block .tag { filter: none; color: #000; }
 }

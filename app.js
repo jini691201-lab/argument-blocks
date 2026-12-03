@@ -31,17 +31,50 @@ function isBlank(s) { return s.trim() === ''; }
 function subject(n) { return n === 2 ? '가' : '이'; }
 
 // ---- 입력 화면 ----
+// 칸마다 쓰는 법을 한 줄로 알려 주는 흐린 글씨(placeholder)
+var HINT = {
+  topic: '찬성이나 반대를 말할 수 있는 한 문장',
+  claim: '내가 말하고 싶은 것을 한 문장으로',
+  reason: '주장이 맞다고 말하는 까닭',
+  example: '그 까닭을 보여 주는 사례나 경험',
+  rebuttal: '내 주장에 대해 나올 수 있는 반대 의견',
+  answer: '그 반대 의견에 대한 나의 대답'
+};
+
 function field(kind, id, label, value, multiline, onInput) {
   var input = multiline
     ? el('textarea', { id: id, rows: '3' })
     : el('input', { id: id, type: 'text' });
+  if (HINT[kind]) input.setAttribute('placeholder', HINT[kind]);
   input.value = value;
   input.addEventListener('input', function () { onInput(input.value); refresh(); });
   return el('div', { className: 'block ' + kind }, [el('label', { 'for': id, text: label }), input]);
 }
 
+// 블록 이름표: 쓰는 칸과 완성 모양(compare.js도 같은 이름)이 같은 말을 쓰도록 한 곳에서 만든다.
+function exampleName(i, j, count) {
+  return NAME.reason + ' ' + (i + 1) + '의 ' + NAME.example + (count > 1 ? ' ' + (j + 1) : '');
+}
+function answerName(i) { return NAME.rebuttal + ' ' + (i + 1) + '에 대한 ' + NAME.answer; }
+
+// 글이 있는 칸을 지울 때만 한 번 묻는다. 빈 칸은 바로 지운다.
+function confirmDelete(message) { return window.confirm(message + ' 지울까요?'); }
+
+function wa(n) { return n === 2 ? '와' : '과'; }
+
+// 화면을 다시 그린 뒤 키보드 위치를 알맞은 칸으로 옮긴다.
+function rebuild(focusId) {
+  buildForm(); refresh();
+  var n = focusId ? document.getElementById(focusId) : null;
+  if (n) n.focus();
+}
+
+function row(cls, kids) { return el('div', { className: cls }, kids); }
+
 function button(label, cls, handler) {
-  var b = el('button', { type: 'button', className: cls || 'small', text: label });
+  // 더하기 단추는 점선, 지우기 단추는 붉은 글씨로 구분한다(style.css의 add, danger).
+  var kind = label.indexOf('지우기') >= 0 ? ' danger' : (label.indexOf('더하기') >= 0 ? ' add' : '');
+  var b = el('button', { type: 'button', className: (cls || 'small') + kind, text: label });
   b.addEventListener('click', handler);
   return b;
 }
@@ -72,33 +105,40 @@ function buildForm() {
     group.appendChild(field('reason', 'reason-' + i, NAME.reason + ' ' + (i + 1), r.text, true, function (v) { r.text = v; }));
 
     r.examples.forEach(function (ex, j) {
-      group.appendChild(field('example', 'example-' + i + '-' + j,
-        NAME.reason + ' ' + (i + 1) + '의 ' + NAME.example + (r.examples.length > 1 ? ' ' + (j + 1) : ''),
+      group.appendChild(field('example', 'example-' + i + '-' + j, exampleName(i, j, r.examples.length),
         ex, true, function (v) { r.examples[j] = v; }));
       if (r.examples.length > 1) {
-        group.appendChild(button(NAME.example + ' ' + (j + 1) + ' 지우기', 'small', function () {
-          r.examples.splice(j, 1); buildForm(); refresh();
-        }));
+        group.appendChild(row('btnrow ex', [button(NAME.reason + ' ' + (i + 1) + '의 ' + NAME.example + ' ' + (j + 1) + ' 지우기', 'small', function () {
+          if (!isBlank(r.examples[j]) && !confirmDelete(exampleName(i, j, r.examples.length) + subject(j + 1) + ' 지워져요.')) return;
+          r.examples.splice(j, 1); rebuild('reason-' + i);
+        })]));
       }
     });
 
+    // 예시 단추는 예시 칸과 같은 들여쓰기로, 근거를 지우는 단추는 따로 한 줄에 둔다(실수로 누르지 않게).
     if (r.examples.length < MAX_EXAMPLES) {
-      group.appendChild(button(NAME.example + ' 더하기', 'small', function () {
-        r.examples.push(''); buildForm(); refresh();
-      }));
+      group.appendChild(row('btnrow ex', [button(NAME.example + ' 더하기', 'small', function () {
+        r.examples.push(''); rebuild('example-' + i + '-' + (r.examples.length - 1));
+      })]));
+    } else {
+      group.appendChild(row('btnrow ex', [el('p', { className: 'hint', text: NAME.example + '는 ' + MAX_EXAMPLES + '개까지예요.' })]));
     }
     if (state.reasons.length > MIN_REASONS) {
-      group.appendChild(button(NAME.reason + ' ' + (i + 1) + ' 지우기', 'small', function () {
-        state.reasons.splice(i, 1); buildForm(); refresh();
-      }));
+      group.appendChild(row('btnrow danger-row', [button(NAME.reason + ' ' + (i + 1) + ' 지우기', 'small', function () {
+        var hasText = !isBlank(r.text) || r.examples.some(function (e) { return !isBlank(e); });
+        if (hasText && !confirmDelete(NAME.reason + ' ' + (i + 1) + wa(i + 1) + ' 그 ' + NAME.example + '가 지워져요.')) return;
+        state.reasons.splice(i, 1); rebuild('claim');
+      })]));
     }
     form.appendChild(group);
   });
 
   if (state.reasons.length < MAX_REASONS) {
     form.appendChild(button(NAME.reason + ' 더하기', 'small', function () {
-      state.reasons.push({ text: '', examples: [''] }); buildForm(); refresh();
+      state.reasons.push({ text: '', examples: [''] }); rebuild('reason-' + (state.reasons.length - 1));
     }));
+  } else {
+    form.appendChild(el('p', { className: 'hint', text: NAME.reason + '는 ' + MAX_REASONS + '개까지예요.' }));
   }
 
   // 반론과 답 (선택)
@@ -106,16 +146,20 @@ function buildForm() {
   state.rebuttals.forEach(function (rb, i) {
     var group = el('div', { className: 'reason-group' });
     group.appendChild(field('rebuttal', 'rebuttal-' + i, NAME.rebuttal + ' ' + (i + 1), rb.text, true, function (v) { rb.text = v; }));
-    group.appendChild(field('answer', 'answer-' + i, NAME.rebuttal + ' ' + (i + 1) + '에 대한 ' + NAME.answer, rb.answer, true, function (v) { rb.answer = v; }));
-    group.appendChild(button(NAME.rebuttal + ' ' + (i + 1) + ' 지우기', 'small', function () {
-      state.rebuttals.splice(i, 1); buildForm(); refresh();
-    }));
+    group.appendChild(field('answer', 'answer-' + i, answerName(i), rb.answer, true, function (v) { rb.answer = v; }));
+    group.appendChild(row('btnrow danger-row', [button(NAME.rebuttal + ' ' + (i + 1) + ' 지우기', 'small', function () {
+      var hasText = !isBlank(rb.text) || !isBlank(rb.answer);
+      if (hasText && !confirmDelete(NAME.rebuttal + ' ' + (i + 1) + wa(i + 1) + ' 그 ' + NAME.answer + '이 지워져요.')) return;
+      state.rebuttals.splice(i, 1); rebuild('claim');
+    })]));
     form.appendChild(group);
   });
   if (state.rebuttals.length < MAX_REBUTTALS) {
     form.appendChild(button(NAME.rebuttal + '과 ' + NAME.answer + ' 더하기', 'small', function () {
-      state.rebuttals.push({ text: '', answer: '' }); buildForm(); refresh();
+      state.rebuttals.push({ text: '', answer: '' }); rebuild('rebuttal-' + (state.rebuttals.length - 1));
     }));
+  } else {
+    form.appendChild(el('p', { className: 'hint', text: NAME.rebuttal + '과 ' + NAME.answer + '은 ' + MAX_REBUTTALS + '쌍까지예요.' }));
   }
 }
 
@@ -150,7 +194,13 @@ function updateChecks() {
   var box = document.getElementById('checks');
   var gaps = findGaps();
   box.textContent = '';
-  if (gaps.length === 0) {
+  // 아무것도 쓰지 않은 처음에는 꾸짖는 느낌의 경고 대신 부드러운 안내를 보여 준다.
+  var untouched = !hasAnyContent();
+  if (untouched) {
+    box.className = 'checks neutral';
+    box.appendChild(el('strong', { text: '블록을 채워 보세요.' }));
+    box.appendChild(el('div', { text: '쓰는 대로 빈 곳을 알려 드릴게요.' }));
+  } else if (gaps.length === 0) {
     box.className = 'checks ok';
     box.appendChild(el('strong', { text: '빈 블록이 없어요. 인쇄할 수 있어요.' }));
   } else {
@@ -160,6 +210,11 @@ function updateChecks() {
     gaps.forEach(function (g) { ul.appendChild(el('li', { text: g })); });
     box.appendChild(ul);
   }
+  // 휴대폰에서 입력하는 동안에도 보이는 한 줄 요약(화면이 좁을 때만 보인다)
+  var sum = document.getElementById('gapSum');
+  sum.className = 'gap-sum ' + (untouched ? 'neutral' : (gaps.length === 0 ? 'ok' : 'warn'));
+  sum.textContent = untouched ? '블록을 채워 보세요'
+    : (gaps.length === 0 ? '빈 블록이 없어요 · 인쇄할 수 있어요' : '채울 곳 ' + gaps.length + '군데 ▸ 눌러서 보기');
 }
 
 // ---- 완성 모양: 입력한 글을 한 글자도 바꾸지 않고 보여 준다. ----
@@ -178,13 +233,12 @@ function updatePreview() {
   state.reasons.forEach(function (r, i) {
     p.appendChild(previewBlock('reason', NAME.reason + ' ' + (i + 1), r.text));
     r.examples.forEach(function (e, j) {
-      p.appendChild(previewBlock('example',
-        NAME.example + (r.examples.length > 1 ? ' ' + (i + 1) + '-' + (j + 1) : ' ' + (i + 1)), e));
+      p.appendChild(previewBlock('example', exampleName(i, j, r.examples.length), e));
     });
   });
   state.rebuttals.forEach(function (rb, i) {
     p.appendChild(previewBlock('rebuttal', NAME.rebuttal + ' ' + (i + 1), rb.text));
-    p.appendChild(previewBlock('answer', NAME.answer + ' ' + (i + 1), rb.answer));
+    p.appendChild(previewBlock('answer', answerName(i), rb.answer));
   });
 }
 
