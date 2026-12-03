@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>논증 뼈대 나란히 보기</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>논증 뼈대 나란히 보기</h1>
+  <p class="sub">모둠원이 내려받은 뼈대 파일을 한꺼번에 골라 나란히 비교합니다. 파일은 이 컴퓨터 안에서만 읽고 어디로도 보내지 않습니다.</p>
+</header>
+
+<div class="compare-top">
+  <label for="files"><strong>뼈대 파일 고르기</strong> (여러 개를 함께 고를 수 있어요)</label>
+  <input type="file" id="files" accept=".json,application/json" multiple>
+  <p id="msg" class="share-msg" role="status" aria-live="polite"></p>
+  <p><a href="index.html">뼈대 쓰기 화면으로 돌아가기</a></p>
+</div>
+
+<main id="cols" class="compare" aria-label="뼈대 비교"></main>
+
+<script src="common.js"></script>
+<script src="compare.js"></script>
+</body>
+</html>

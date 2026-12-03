@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>논증 블록 쌓기</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>논증 블록 쌓기</h1>
+  <p class="sub">논제, 주장, 근거, 예시를 블록으로 쌓아 글의 뼈대를 만들어 봅시다.</p>
+</header>
+
+<main class="layout">
+  <section class="editor" aria-label="블록 쓰기">
+    <h2>1. 블록에 내용 쓰기</h2>
+    <div id="form"></div>
+  </section>
+
+  <section class="result" aria-label="완성 모양">
+    <h2>2. 빈 곳 확인</h2>
+    <div id="checks" class="checks" role="status" aria-live="polite"></div>
+
+    <h2>3. 완성 모양</h2>
+    <div id="preview" class="preview"></div>
+    <p id="printNote" class="print-note" role="status" aria-live="polite"></p>
+
+    <button type="button" id="printBtn" class="primary">한 장으로 인쇄하기</button>
+
+    <h2 class="share">4. 파일로 주고받기</h2>
+    <div class="share share-box">
+      <label for="nickname">닉네임 (실명 대신 쓰세요)</label>
+      <input type="text" id="nickname" maxlength="20" autocomplete="off">
+      <button type="button" id="exportBtn" class="small">뼈대 파일 내려받기</button>
+      <label for="importFile" class="filelabel">파일 불러오기 (내려받은 파일을 다시 고칠 때)</label>
+      <input type="file" id="importFile" accept=".json,application/json">
+      <p id="shareMsg" class="share-msg" role="status" aria-live="polite"></p>
+      <p><a href="compare.html">모둠 비교 화면 열기 (모둠장, 교사용)</a></p>
+    </div>
+  </section>
+</main>
+
+<script src="common.js"></script>
+<script src="topics.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
